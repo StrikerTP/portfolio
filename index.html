@@ -1,0 +1,1351 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Tristan | Corrosion Engineer</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@300;400;500;700&family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg-primary: #0a0a0f;
+    --bg-secondary: #12121a;
+    --bg-card: #16161f;
+    --bg-card-hover: #1c1c28;
+    --border: #2a2a3a;
+    --border-glow: #3a3a5a;
+    --text-primary: #e8e8f0;
+    --text-secondary: #8888a0;
+    --text-muted: #555570;
+    --accent: #00d4aa;
+    --accent-dim: #00d4aa22;
+    --accent-mid: #00d4aa44;
+    --accent2: #0088ff;
+    --accent2-dim: #0088ff22;
+    --danger: #ff4466;
+    --warning: #ffaa22;
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    font-family: 'Outfit', sans-serif;
+    background: var(--bg-primary);
+    color: var(--text-primary);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* ── Scanline & noise overlay ── */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: repeating-linear-gradient(
+      0deg,
+      transparent,
+      transparent 2px,
+      rgba(0,0,0,0.03) 2px,
+      rgba(0,0,0,0.03) 4px
+    );
+    pointer-events: none;
+    z-index: 9999;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background: radial-gradient(ellipse at 20% 50%, #00d4aa06 0%, transparent 50%),
+                radial-gradient(ellipse at 80% 20%, #0088ff06 0%, transparent 50%);
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Grid background ── */
+  .grid-bg {
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(var(--border) 1px, transparent 1px),
+      linear-gradient(90deg, var(--border) 1px, transparent 1px);
+    background-size: 60px 60px;
+    opacity: 0.04;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* ── Main container ── */
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 1100px;
+    margin: 0 auto;
+    padding: 0 24px;
+  }
+
+  /* ── Header / Hero ── */
+  .hero {
+    padding: 80px 0 40px;
+    position: relative;
+  }
+
+  .hero-tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    letter-spacing: 3px;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease forwards;
+  }
+
+  .hero-tag::before {
+    content: '>';
+    margin-right: 8px;
+    opacity: 0.5;
+  }
+
+  .hero h1 {
+    font-size: clamp(40px, 6vw, 72px);
+    font-weight: 700;
+    line-height: 1.05;
+    letter-spacing: -2px;
+    margin-bottom: 20px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.1s forwards;
+  }
+
+  .hero h1 .accent {
+    background: linear-gradient(135deg, var(--accent), var(--accent2));
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .hero-subtitle {
+    font-size: 18px;
+    color: var(--text-secondary);
+    max-width: 600px;
+    line-height: 1.6;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.2s forwards;
+  }
+
+  .hero-line {
+    width: 100%;
+    height: 1px;
+    background: linear-gradient(90deg, var(--accent), var(--border), transparent);
+    margin-top: 40px;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.3s forwards;
+  }
+
+  /* ── Status bar ── */
+  .status-bar {
+    display: flex;
+    gap: 24px;
+    flex-wrap: wrap;
+    padding: 20px 0;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.35s forwards;
+  }
+
+  .status-item {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .status-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    box-shadow: 0 0 8px var(--accent);
+    animation: pulse 2s ease-in-out infinite;
+  }
+
+  .status-dot.blue { background: var(--accent2); box-shadow: 0 0 8px var(--accent2); }
+
+  /* ── Tab Navigation ── */
+  .tab-nav {
+    display: flex;
+    gap: 0;
+    margin: 32px 0 0;
+    border-bottom: 1px solid var(--border);
+    overflow-x: auto;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+    -ms-overflow-style: none;
+    opacity: 0;
+    animation: fadeUp 0.6s ease 0.4s forwards;
+  }
+
+  .tab-btn {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    letter-spacing: 0.5px;
+    padding: 14px 24px;
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    position: relative;
+    transition: color 0.3s ease;
+    white-space: nowrap;
+    border-bottom: 2px solid transparent;
+    margin-bottom: -1px;
+  }
+
+  .tab-btn:hover {
+    color: var(--text-secondary);
+  }
+
+  .tab-btn.active {
+    color: var(--accent);
+    border-bottom-color: var(--accent);
+  }
+
+  .tab-btn .tab-count {
+    font-size: 10px;
+    background: var(--accent-dim);
+    color: var(--accent);
+    padding: 2px 6px;
+    border-radius: 8px;
+    margin-left: 8px;
+  }
+
+  .tab-nav::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* ── Tab Content ── */
+  .tab-content {
+    display: none;
+    padding: 40px 0 80px;
+    animation: fadeIn 0.4s ease;
+  }
+
+  .tab-content.active {
+    display: block;
+  }
+
+  /* ── About Section ── */
+  .about-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 40px;
+    align-items: start;
+  }
+
+  .about-text h2 {
+    font-size: 28px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    letter-spacing: -0.5px;
+  }
+
+  .about-text p {
+    color: var(--text-secondary);
+    line-height: 1.7;
+    margin-bottom: 16px;
+    font-size: 15px;
+  }
+
+  .about-text p strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .about-stats {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .stat-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .stat-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(90deg, var(--accent), transparent);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+  }
+
+  .stat-card:hover {
+    border-color: var(--border-glow);
+    transform: translateY(-2px);
+  }
+
+  .stat-card:hover::before { opacity: 1; }
+
+  .stat-number {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 32px;
+    font-weight: 700;
+    color: var(--accent);
+    line-height: 1;
+    margin-bottom: 8px;
+  }
+
+  .stat-label {
+    font-size: 13px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  /* ── Project Cards ── */
+  .projects-grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 20px;
+  }
+
+  .project-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 32px;
+    transition: all 0.3s ease;
+    position: relative;
+    overflow: hidden;
+    cursor: pointer;
+  }
+
+  .project-card .click-hint {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    color: var(--text-muted);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    position: absolute;
+    bottom: 12px;
+    right: 20px;
+  }
+
+  .project-card:hover .click-hint {
+    opacity: 1;
+  }
+
+  .project-card::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    background: linear-gradient(135deg, var(--accent-dim), transparent 40%);
+    opacity: 0;
+    transition: opacity 0.3s ease;
+    pointer-events: none;
+  }
+
+  .project-card:hover {
+    border-color: var(--border-glow);
+    transform: translateY(-2px);
+    box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+  }
+
+  .project-card:hover::after { opacity: 1; }
+
+  .project-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    margin-bottom: 16px;
+    gap: 16px;
+  }
+
+  .project-title {
+    font-size: 20px;
+    font-weight: 600;
+    letter-spacing: -0.3px;
+  }
+
+  .project-badge {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    padding: 4px 10px;
+    border-radius: 20px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .badge-complete {
+    background: var(--accent-dim);
+    color: var(--accent);
+    border: 1px solid var(--accent-mid);
+  }
+
+  .badge-ongoing {
+    background: var(--accent2-dim);
+    color: var(--accent2);
+    border: 1px solid #0088ff44;
+  }
+
+  .project-desc {
+    color: var(--text-secondary);
+    font-size: 14px;
+    line-height: 1.6;
+    margin-bottom: 20px;
+  }
+
+  .project-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+
+  .tag {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    background: var(--bg-primary);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    color: var(--text-muted);
+    transition: all 0.2s ease;
+  }
+
+  .project-card:hover .tag {
+    border-color: var(--border-glow);
+    color: var(--text-secondary);
+  }
+
+  .project-impact {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 13px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .project-impact span {
+    color: var(--accent);
+  }
+
+  /* ── Certifications Table ── */
+  .certs-table-wrap {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    overflow: hidden;
+  }
+
+  .certs-table {
+    width: 100%;
+    border-collapse: collapse;
+  }
+
+  .certs-table thead th {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    text-align: left;
+    padding: 18px 24px;
+    border-bottom: 1px solid var(--border);
+    background: var(--bg-secondary);
+  }
+
+  .certs-table tbody tr {
+    transition: background 0.2s ease;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .certs-table tbody tr:last-child {
+    border-bottom: none;
+  }
+
+  .certs-table tbody tr:hover {
+    background: var(--bg-card-hover);
+  }
+
+  .certs-table td {
+    padding: 16px 24px;
+    font-size: 14px;
+    color: var(--text-primary);
+  }
+
+  .certs-table td:first-child {
+    font-weight: 500;
+  }
+
+  .certs-table td:nth-child(2) {
+    color: var(--text-secondary);
+  }
+
+  .certs-table td:last-child {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  @media (max-width: 640px) {
+    .certs-table thead { display: none; }
+    .certs-table, .certs-table tbody, .certs-table tr, .certs-table td {
+      display: block;
+    }
+    .certs-table tr {
+      padding: 16px 20px;
+      border-bottom: 1px solid var(--border);
+    }
+    .certs-table td {
+      padding: 2px 20px;
+      border: none;
+    }
+    .certs-table td:first-child {
+      padding-top: 0;
+      font-size: 15px;
+    }
+    .certs-table td:nth-child(2) {
+      font-size: 13px;
+    }
+    .certs-table td:last-child {
+      font-size: 12px;
+      padding-bottom: 0;
+    }
+  }
+
+  /* ── Contact Section ── */
+  .contact-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+    gap: 16px;
+    max-width: 700px;
+  }
+
+  .contact-card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 24px;
+    text-decoration: none;
+    color: inherit;
+    transition: all 0.3s ease;
+    display: flex;
+    align-items: center;
+    gap: 16px;
+  }
+
+  .contact-card:hover {
+    border-color: var(--accent);
+    transform: translateY(-2px);
+    box-shadow: 0 4px 20px rgba(0,212,170,0.1);
+  }
+
+  .contact-icon {
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    background: var(--accent-dim);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 20px;
+    flex-shrink: 0;
+  }
+
+  .contact-label {
+    font-size: 12px;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  .contact-value {
+    font-size: 15px;
+    color: var(--text-primary);
+    margin-top: 2px;
+  }
+
+  /* ── Project Detail Modal ── */
+  .modal-overlay {
+    position: fixed;
+    inset: 0;
+    background: rgba(5, 5, 10, 0.85);
+    backdrop-filter: blur(8px);
+    z-index: 1000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.3s ease;
+    padding: 24px;
+  }
+
+  .modal-overlay.active {
+    opacity: 1;
+    pointer-events: all;
+  }
+
+  .modal {
+    background: var(--bg-secondary);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    width: 100%;
+    max-width: 800px;
+    max-height: 85vh;
+    overflow-y: auto;
+    transform: translateY(20px) scale(0.97);
+    transition: transform 0.3s ease;
+    scrollbar-width: thin;
+    scrollbar-color: var(--border) transparent;
+  }
+
+  .modal-overlay.active .modal {
+    transform: translateY(0) scale(1);
+  }
+
+  .modal::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .modal::-webkit-scrollbar-thumb {
+    background: var(--border);
+    border-radius: 3px;
+  }
+
+  .modal-close {
+    position: absolute;
+    top: 20px;
+    right: 20px;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    width: 36px;
+    height: 36px;
+    border-radius: 8px;
+    cursor: pointer;
+    font-size: 18px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    transition: all 0.2s ease;
+    z-index: 10;
+  }
+
+  .modal-close:hover {
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .modal-header {
+    position: relative;
+    padding: 32px 32px 0;
+  }
+
+  .modal-title-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 16px;
+    margin-bottom: 20px;
+    padding-right: 44px;
+  }
+
+  .modal-title {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+  }
+
+  .modal-meta {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+    gap: 12px;
+    padding: 20px 0;
+    border-top: 1px solid var(--border);
+    border-bottom: 1px solid var(--border);
+  }
+
+  .meta-item {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .meta-label {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--text-muted);
+  }
+
+  .meta-value {
+    font-size: 14px;
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  .modal-image {
+    width: 100%;
+    margin: 24px 0;
+    border-radius: 10px;
+    border: 1px solid var(--border);
+    background: var(--bg-card);
+    overflow: hidden;
+  }
+
+  .modal-image img {
+    width: 100%;
+    display: block;
+  }
+
+  .modal-image-placeholder {
+    width: 100%;
+    height: 220px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    color: var(--text-muted);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    background: var(--bg-card);
+    border-radius: 10px;
+    border: 1px dashed var(--border);
+    margin: 24px 0;
+  }
+
+  .modal-image-placeholder .placeholder-icon {
+    font-size: 32px;
+    opacity: 0.3;
+  }
+
+  .modal-body {
+    padding: 0 32px 32px;
+  }
+
+  .modal-section {
+    margin-bottom: 24px;
+  }
+
+  .modal-section-title {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    color: var(--accent);
+    margin-bottom: 12px;
+  }
+
+  .modal-section-title::before {
+    content: '// ';
+    opacity: 0.4;
+  }
+
+  .modal-text {
+    color: var(--text-secondary);
+    font-size: 15px;
+    line-height: 1.75;
+  }
+
+  .modal-text p {
+    margin-bottom: 12px;
+  }
+
+  .modal-text p:last-child {
+    margin-bottom: 0;
+  }
+
+  .modal-tags {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 8px;
+    margin-top: 8px;
+  }
+
+  .modal-impact {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent-mid);
+    border-radius: 10px;
+    padding: 16px 20px;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+    color: var(--accent);
+  }
+
+  .modal-impact strong {
+    color: var(--text-primary);
+    font-weight: 500;
+  }
+
+  @media (max-width: 640px) {
+    .modal { max-height: 90vh; border-radius: 12px; }
+    .modal-header { padding: 24px 20px 0; }
+    .modal-body { padding: 0 20px 24px; }
+    .modal-title { font-size: 22px; }
+    .modal-meta { grid-template-columns: 1fr 1fr; }
+  }
+
+  /* ── Footer ── */
+  .footer {
+    padding: 40px 0;
+    border-top: 1px solid var(--border);
+    text-align: center;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 40px;
+  }
+
+  /* ── Animations ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; }
+    to { opacity: 1; }
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.4; }
+  }
+
+  /* ── Responsive ── */
+  @media (max-width: 768px) {
+    .about-grid { grid-template-columns: 1fr; }
+    .about-stats { grid-template-columns: 1fr 1fr; }
+    .tab-btn { padding: 12px 16px; font-size: 12px; }
+    .hero { padding: 50px 0 30px; }
+    .project-header { flex-direction: column; }
+  }
+
+  @media (max-width: 480px) {
+    .about-stats { grid-template-columns: 1fr; }
+    .status-bar { flex-direction: column; gap: 12px; }
+    .contact-grid { grid-template-columns: 1fr; }
+  }
+
+  /* ── Empty state ── */
+  .empty-state {
+    text-align: center;
+    padding: 60px 20px;
+    color: var(--text-muted);
+  }
+
+  .empty-state .empty-icon {
+    font-size: 48px;
+    margin-bottom: 16px;
+    opacity: 0.3;
+  }
+
+  .empty-state p {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 13px;
+  }
+</style>
+</head>
+<body>
+
+<div class="grid-bg"></div>
+
+<div class="container">
+
+  <!-- ═══ HERO ═══ -->
+  <section class="hero">
+    <div class="hero-tag">portfolio</div>
+    <h1>Tristan <span class="accent">Surname</span></h1>
+    <p class="hero-subtitle">
+      Corrosion Engineer based in Melbourne, Australia. Combining materials science with data-driven analysis to protect critical infrastructure from degradation.
+    </p>
+    <div class="hero-line"></div>
+
+    <div class="status-bar">
+      <div class="status-item">
+        <div class="status-dot"></div>
+        <span>Available for opportunities</span>
+      </div>
+      <div class="status-item">
+        <div class="status-dot blue"></div>
+        <span>Melbourne, VIC</span>
+      </div>
+      <div class="status-item">
+        <span>// updated 2026</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- ═══ TABS ═══ -->
+  <nav class="tab-nav">
+    <button class="tab-btn active" data-tab="about">About</button>
+    <button class="tab-btn" data-tab="work">Work Projects <span class="tab-count">3</span></button>
+    <button class="tab-btn" data-tab="uni">University <span class="tab-count">2</span></button>
+    <button class="tab-btn" data-tab="skills">Certifications</button>
+    <button class="tab-btn" data-tab="contact">Contact</button>
+  </nav>
+
+  <!-- ═══ ABOUT TAB ═══ -->
+  <div class="tab-content active" id="tab-about">
+    <div class="about-grid">
+      <div class="about-text">
+        <h2>About Me</h2>
+        <p>
+          <!-- ✏️ EDIT: Replace with your own bio -->
+          I'm a <strong>corrosion engineer</strong> with a background in materials science and a growing focus on data-driven asset integrity management. I work across corrosion assessment, risk analysis, and protective system design for industrial infrastructure.
+        </p>
+        <p>
+          My approach combines traditional corrosion engineering fundamentals with modern data analysis techniques — leveraging tools like Python, Excel modelling, and statistical methods to deliver insights that go beyond standard inspection reports.
+        </p>
+        <p>
+          I'm passionate about solving complex degradation problems and making infrastructure safer, longer-lasting, and more cost-effective to maintain.
+        </p>
+      </div>
+      <div class="about-stats">
+        <!-- ✏️ EDIT: Update these numbers -->
+        <div class="stat-card">
+          <div class="stat-number">15+</div>
+          <div class="stat-label">Projects Delivered</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">3+</div>
+          <div class="stat-label">Years Experience</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">5</div>
+          <div class="stat-label">Industry Sectors</div>
+        </div>
+        <div class="stat-card">
+          <div class="stat-number">4</div>
+          <div class="stat-label">Certifications</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ═══ WORK PROJECTS TAB ═══ -->
+  <div class="tab-content" id="tab-work">
+    <div class="projects-grid">
+
+      <!-- ✏️ EDIT: Replace these with your real projects -->
+      <div class="project-card" onclick="openProject('work-1')">
+        <div class="project-header">
+          <div class="project-title">Pipeline Corrosion Risk Assessment</div>
+          <span class="project-badge badge-complete">Complete</span>
+        </div>
+        <div class="project-desc">
+          Conducted a comprehensive corrosion risk assessment for a 120km carbon steel pipeline network. Developed a risk matrix combining inspection data, environmental factors, and operational history to prioritise maintenance interventions.
+        </div>
+        <div class="project-tags">
+          <span class="tag">Risk Assessment</span>
+          <span class="tag">Pipeline Integrity</span>
+          <span class="tag">Data Analysis</span>
+          <span class="tag">Excel</span>
+        </div>
+        <div class="project-impact">Impact: <span>Identified 12 high-risk segments → targeted repair program saved ~$2M</span></div>
+        <div class="click-hint">Click to view details →</div>
+      </div>
+
+      <div class="project-card" onclick="openProject('work-2')">
+        <div class="project-header">
+          <div class="project-title">Coating System Performance Review</div>
+          <span class="project-badge badge-complete">Complete</span>
+        </div>
+        <div class="project-desc">
+          Analysed field performance data of protective coating systems across 40+ structures. Built a degradation tracking model to forecast recoating schedules and optimise maintenance budgets.
+        </div>
+        <div class="project-tags">
+          <span class="tag">Protective Coatings</span>
+          <span class="tag">Degradation Modelling</span>
+          <span class="tag">Python</span>
+          <span class="tag">Forecasting</span>
+        </div>
+        <div class="project-impact">Impact: <span>Extended average recoating interval by 18 months across fleet</span></div>
+        <div class="click-hint">Click to view details →</div>
+      </div>
+
+      <div class="project-card" onclick="openProject('work-3')">
+        <div class="project-header">
+          <div class="project-title">Cathodic Protection System Audit</div>
+          <span class="project-badge badge-ongoing">Ongoing</span>
+        </div>
+        <div class="project-desc">
+          Leading a technical audit of impressed current cathodic protection systems for buried infrastructure. Includes potential survey data analysis, rectifier performance assessment, and interference evaluation.
+        </div>
+        <div class="project-tags">
+          <span class="tag">Cathodic Protection</span>
+          <span class="tag">Field Testing</span>
+          <span class="tag">Technical Reporting</span>
+        </div>
+        <div class="click-hint">Click to view details →</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ UNI PROJECTS TAB ═══ -->
+  <div class="tab-content" id="tab-uni">
+    <div class="projects-grid">
+
+      <!-- ✏️ EDIT: Replace with your real uni projects -->
+      <div class="project-card" onclick="openProject('uni-1')">
+        <div class="project-header">
+          <div class="project-title">Thesis: Microbiologically Influenced Corrosion</div>
+          <span class="project-badge badge-complete">Complete</span>
+        </div>
+        <div class="project-desc">
+          Investigated the role of sulfate-reducing bacteria (SRB) in accelerating pitting corrosion of carbon steel in marine environments. Combined laboratory electrochemical testing with field biofilm sampling and analysis.
+        </div>
+        <div class="project-tags">
+          <span class="tag">MIC</span>
+          <span class="tag">Electrochemistry</span>
+          <span class="tag">Research</span>
+          <span class="tag">Lab Work</span>
+        </div>
+        <div class="click-hint">Click to view details →</div>
+      </div>
+
+      <div class="project-card" onclick="openProject('uni-2')">
+        <div class="project-header">
+          <div class="project-title">Capstone: Structural Integrity Assessment Tool</div>
+          <span class="project-badge badge-complete">Complete</span>
+        </div>
+        <div class="project-desc">
+          Developed a spreadsheet-based tool for assessing remaining wall thickness and fitness-for-service of corroded pressure vessels, following API 579/ASME FFS-1 methodology.
+        </div>
+        <div class="project-tags">
+          <span class="tag">API 579</span>
+          <span class="tag">FFS</span>
+          <span class="tag">Pressure Vessels</span>
+          <span class="tag">Excel/VBA</span>
+        </div>
+        <div class="click-hint">Click to view details →</div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ═══ CERTIFICATIONS TAB ═══ -->
+  <div class="tab-content" id="tab-skills">
+    <div class="about-text" style="margin-bottom: 32px;">
+      <h2>Certifications</h2>
+      <p>Professional certifications and accreditations relevant to corrosion engineering, inspection, and safety.</p>
+    </div>
+    <div class="certs-table-wrap">
+      <table class="certs-table">
+        <thead>
+          <tr>
+            <th>Certification</th>
+            <th>Issued By</th>
+            <th>Year</th>
+          </tr>
+        </thead>
+        <tbody>
+          <!-- ✏️ EDIT: Replace with your real certifications -->
+          <tr>
+            <td>NACE CP1 / CP2</td>
+            <td>AMPP (formerly NACE International)</td>
+            <td>2024</td>
+          </tr>
+          <tr>
+            <td>NACE CIP Level 1</td>
+            <td>AMPP (formerly NACE International)</td>
+            <td>2023</td>
+          </tr>
+          <tr>
+            <td>AS 2832 CP Technician</td>
+            <td>Australasian Corrosion Association</td>
+            <td>2023</td>
+          </tr>
+          <tr>
+            <td>Working at Heights</td>
+            <td>SafeWork Australia</td>
+            <td>2023</td>
+          </tr>
+          <tr>
+            <td>First Aid & CPR</td>
+            <td>Red Cross Australia</td>
+            <td>2024</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </div>
+
+  <!-- ═══ CONTACT TAB ═══ -->
+  <div class="tab-content" id="tab-contact">
+    <div class="about-text" style="margin-bottom: 32px;">
+      <h2>Get in Touch</h2>
+      <p>Open to discussing corrosion engineering challenges, collaboration opportunities, or career conversations. Reach out via any channel below.</p>
+    </div>
+    <div class="contact-grid">
+      <!-- ✏️ EDIT: Update with your real links and info -->
+      <a href="mailto:tristan@email.com" class="contact-card">
+        <div class="contact-icon">✉</div>
+        <div>
+          <div class="contact-label">Email</div>
+          <div class="contact-value">tristan@email.com</div>
+        </div>
+      </a>
+      <a href="https://www.linkedin.com/in/tristan-pon/" target="_blank" class="contact-card">
+        <div class="contact-icon">in</div>
+        <div>
+          <div class="contact-label">LinkedIn</div>
+          <div class="contact-value">Tristan Pon</div>
+        </div>
+      </a>
+      <a href="https://github.com/yourprofile" target="_blank" class="contact-card">
+        <div class="contact-icon">&lt;/&gt;</div>
+        <div>
+          <div class="contact-label">GitHub</div>
+          <div class="contact-value">github.com/yourprofile</div>
+        </div>
+      </a>
+    </div>
+  </div>
+
+  <!-- ═══ FOOTER ═══ -->
+  <div class="footer">
+    <span>&copy; 2026 Tristan Pon &mdash; Built with precision.</span>
+  </div>
+
+</div>
+
+<!-- ═══ PROJECT DETAIL MODAL ═══ -->
+<div class="modal-overlay" id="modal-overlay" onclick="closeProject(event)">
+  <div class="modal">
+    <button class="modal-close" onclick="closeProject(event, true)">&times;</button>
+    <div class="modal-header">
+      <div class="modal-title-row">
+        <h2 class="modal-title" id="modal-title"></h2>
+        <span id="modal-badge"></span>
+      </div>
+      <div class="modal-meta" id="modal-meta"></div>
+    </div>
+    <div class="modal-body">
+      <div id="modal-image-area"></div>
+      <div class="modal-section">
+        <div class="modal-section-title">Overview</div>
+        <div class="modal-text" id="modal-overview"></div>
+      </div>
+      <div class="modal-section" id="modal-detail-section">
+        <div class="modal-section-title">Detail</div>
+        <div class="modal-text" id="modal-detail"></div>
+      </div>
+      <div class="modal-section">
+        <div class="modal-section-title">Tools & Methods</div>
+        <div class="modal-tags" id="modal-tags"></div>
+      </div>
+      <div id="modal-impact-area"></div>
+    </div>
+  </div>
+</div>
+
+<script>
+  /* ──────────────────────────────────────────────
+     ✏️ PROJECT DATA — EDIT THIS TO UPDATE CONTENT
+     Each project needs a unique id matching the
+     onclick="openProject('id')" on the card.
+     ────────────────────────────────────────────── */
+  const projects = {
+    'work-1': {
+      title: 'Pipeline Corrosion Risk Assessment',
+      status: 'complete',
+      meta: {
+        'Sector': 'Oil & Gas',
+        'Duration': '6 months',
+        'Role': 'Corrosion Engineer',
+        'Client': 'Confidential'
+      },
+      // ✏️ EDIT: Replace with path to your image, e.g. 'images/pipeline.jpg'
+      image: null,
+      overview: 'Conducted a comprehensive corrosion risk assessment for a 120km carbon steel pipeline network. Developed a risk matrix combining inspection data, environmental factors, and operational history to prioritise maintenance interventions.',
+      detail: '<p>The project involved collecting and analysing historical inspection data (UT wall thickness, ILI runs, and visual inspection records) across the full pipeline network. Environmental severity was mapped using soil resistivity surveys, drainage data, and coating disbondment records.</p><p>A semi-quantitative risk model was built in Excel, scoring each pipeline segment on probability of failure and consequence of failure. The model incorporated weighting factors for age, coating type, CP coverage, and operating conditions.</p><p>Deliverables included a prioritised risk register, a GIS-linked risk map, and a 5-year maintenance program with estimated costs.</p>',
+      tags: ['Risk Assessment', 'Pipeline Integrity', 'Data Analysis', 'Excel', 'GIS'],
+      impact: 'Identified 12 high-risk segments → targeted repair program saved ~$2M'
+    },
+    'work-2': {
+      title: 'Coating System Performance Review',
+      status: 'complete',
+      meta: {
+        'Sector': 'Water Infrastructure',
+        'Duration': '4 months',
+        'Role': 'Corrosion Engineer',
+        'Client': 'Confidential'
+      },
+      image: null,
+      overview: 'Analysed field performance data of protective coating systems across 40+ structures. Built a degradation tracking model to forecast recoating schedules and optimise maintenance budgets.',
+      detail: '<p>Reviewed coating inspection reports and photographic records spanning 8 years across a fleet of water storage tanks, pipework, and structural steel. Standardised condition ratings using AS/NZS 2312 and ISO 4628 assessment criteria.</p><p>Developed a Python-based degradation curve model that predicted coating life based on exposure environment, substrate preparation quality, and coating system type. The model was validated against actual recoating history.</p><p>Final output was a dashboard-style report enabling the asset owner to plan recoating programs by priority, with budget forecasts for the next 10 years.</p>',
+      tags: ['Protective Coatings', 'Degradation Modelling', 'Python', 'Forecasting', 'AS/NZS 2312'],
+      impact: 'Extended average recoating interval by 18 months across fleet'
+    },
+    'work-3': {
+      title: 'Cathodic Protection System Audit',
+      status: 'ongoing',
+      meta: {
+        'Sector': 'Utilities',
+        'Duration': 'Ongoing',
+        'Role': 'Lead Engineer',
+        'Client': 'Confidential'
+      },
+      image: null,
+      overview: 'Leading a technical audit of impressed current cathodic protection systems for buried infrastructure. Includes potential survey data analysis, rectifier performance assessment, and interference evaluation.',
+      detail: '<p>Scope covers 30+ rectifier stations and associated buried pipeline and tank infrastructure. Work involves close-interval potential surveys (CIPS), DC voltage gradient (DCVG) surveys, and rectifier output monitoring.</p><p>Analysing CP system performance against AS 2832.1 criteria, identifying areas of under-protection and stray current interference from nearby rail and power infrastructure.</p><p>Preparing a comprehensive audit report with recommendations for rectifier upgrades, anode bed replacements, and interference mitigation measures.</p>',
+      tags: ['Cathodic Protection', 'Field Testing', 'Technical Reporting', 'AS 2832'],
+      impact: null
+    },
+    'uni-1': {
+      title: 'Thesis: Microbiologically Influenced Corrosion',
+      status: 'complete',
+      meta: {
+        'Institution': 'University',
+        'Duration': '12 months',
+        'Role': 'Research Student',
+        'Type': 'Honours Thesis'
+      },
+      image: null,
+      overview: 'Investigated the role of sulfate-reducing bacteria (SRB) in accelerating pitting corrosion of carbon steel in marine environments. Combined laboratory electrochemical testing with field biofilm sampling and analysis.',
+      detail: '<p>Designed and conducted a laboratory test program exposing carbon steel coupons to SRB-inoculated marine media under anaerobic conditions. Monitored corrosion rates using linear polarisation resistance (LPR) and electrochemical impedance spectroscopy (EIS).</p><p>Post-exposure analysis included optical profilometry for pit depth measurement, SEM/EDS for biofilm and corrosion product characterisation, and DNA sequencing to confirm microbial community composition.</p><p>Results demonstrated a 3-5x increase in pitting rates in the presence of active SRB colonies compared to sterile controls, with localised attack concentrated beneath biofilm clusters.</p>',
+      tags: ['MIC', 'Electrochemistry', 'Research', 'Lab Work', 'SEM/EDS'],
+      impact: null
+    },
+    'uni-2': {
+      title: 'Capstone: Structural Integrity Assessment Tool',
+      status: 'complete',
+      meta: {
+        'Institution': 'University',
+        'Duration': '6 months',
+        'Role': 'Project Lead',
+        'Type': 'Capstone Project'
+      },
+      image: null,
+      overview: 'Developed a spreadsheet-based tool for assessing remaining wall thickness and fitness-for-service of corroded pressure vessels, following API 579/ASME FFS-1 methodology.',
+      detail: '<p>Built an Excel/VBA tool that implements Level 1 and Level 2 FFS assessments for general and local metal loss on cylindrical pressure vessels. The tool accepts UT thickness grid data and automatically calculates remaining strength factors (RSF).</p><p>Includes automated plotting of thickness profiles, critical thickness calculations based on MAWP, and pass/fail determination with remediation recommendations.</p><p>Validated against published API 579 example problems and peer-reviewed case studies. The tool was adopted by the university for use in subsequent cohorts of the pressure vessel design course.</p>',
+      tags: ['API 579', 'FFS', 'Pressure Vessels', 'Excel/VBA', 'Mechanical Design'],
+      impact: null
+    }
+  };
+
+  /* ── Modal Logic ── */
+  function openProject(id) {
+    const p = projects[id];
+    if (!p) return;
+
+    document.getElementById('modal-title').textContent = p.title;
+
+    const badgeEl = document.getElementById('modal-badge');
+    badgeEl.className = 'project-badge ' + (p.status === 'complete' ? 'badge-complete' : 'badge-ongoing');
+    badgeEl.textContent = p.status === 'complete' ? 'Complete' : 'Ongoing';
+
+    const metaEl = document.getElementById('modal-meta');
+    metaEl.innerHTML = Object.entries(p.meta).map(([k, v]) =>
+      `<div class="meta-item"><span class="meta-label">${k}</span><span class="meta-value">${v}</span></div>`
+    ).join('');
+
+    const imgArea = document.getElementById('modal-image-area');
+    if (p.image) {
+      imgArea.innerHTML = `<div class="modal-image"><img src="${p.image}" alt="${p.title}"></div>`;
+    } else {
+      imgArea.innerHTML = `<div class="modal-image-placeholder"><div class="placeholder-icon">📷</div><span>Add project image here</span></div>`;
+    }
+
+    document.getElementById('modal-overview').innerHTML = `<p>${p.overview}</p>`;
+    document.getElementById('modal-detail').innerHTML = p.detail;
+
+    const tagsEl = document.getElementById('modal-tags');
+    tagsEl.innerHTML = p.tags.map(t => `<span class="tag">${t}</span>`).join('');
+
+    const impactArea = document.getElementById('modal-impact-area');
+    if (p.impact) {
+      impactArea.innerHTML = `<div class="modal-section"><div class="modal-section-title">Impact</div><div class="modal-impact">${p.impact}</div></div>`;
+    } else {
+      impactArea.innerHTML = '';
+    }
+
+    document.getElementById('modal-overlay').classList.add('active');
+    document.body.style.overflow = 'hidden';
+  }
+
+  function closeProject(e, force) {
+    if (force || e.target === document.getElementById('modal-overlay')) {
+      document.getElementById('modal-overlay').classList.remove('active');
+      document.body.style.overflow = '';
+    }
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeProject(null, true);
+  });
+
+  /* ── Tab Switching ── */
+  const tabBtns = document.querySelectorAll('.tab-btn');
+  const tabContents = document.querySelectorAll('.tab-content');
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      const target = btn.dataset.tab;
+      tabBtns.forEach(b => b.classList.remove('active'));
+      tabContents.forEach(c => c.classList.remove('active'));
+      btn.classList.add('active');
+      document.getElementById('tab-' + target).classList.add('active');
+    });
+  });
+
+  /* ── Fade-in Animations ── */
+  const observer = new IntersectionObserver((entries) => {
+    entries.forEach(entry => {
+      if (entry.isIntersecting) {
+        entry.target.style.opacity = '1';
+        entry.target.style.transform = 'translateY(0)';
+      }
+    });
+  }, { threshold: 0.1 });
+
+  document.querySelectorAll('.project-card, .contact-card').forEach(el => {
+    el.style.opacity = '0';
+    el.style.transform = 'translateY(16px)';
+    el.style.transition = 'opacity 0.5s ease, transform 0.5s ease';
+    observer.observe(el);
+  });
+
+  tabBtns.forEach(btn => {
+    btn.addEventListener('click', () => {
+      setTimeout(() => {
+        const activeTab = document.querySelector('.tab-content.active');
+        activeTab.querySelectorAll('.project-card, .contact-card').forEach((el, i) => {
+          el.style.opacity = '0';
+          el.style.transform = 'translateY(16px)';
+          setTimeout(() => {
+            el.style.opacity = '1';
+            el.style.transform = 'translateY(0)';
+          }, i * 80);
+        });
+      }, 50);
+    });
+  });
+</script>
+
+</body>
+</html>
